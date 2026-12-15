@@ -16,7 +16,7 @@ It's **Ada vs the owner**, and whoever has more points after 2 minutes wins.
 ## What's in the apartment
 
 - **Ada** slides far on wood and tile, grips on rugs, and scores by sitting on silly spots and causing chaos.
-  After a slip she's stuck on the floor; if nobody helps her up within 7 seconds she has an accident.
+  After a slip she's stuck on the floor; if nobody helps her up within 7 seconds she has an accident, which costs the owner points and stress.
 - **Her rottweiler brother** drinks a lot and drips water all over the floor.
 - **The cat** sneaks off to chew cords and steal food. Shoo her in time.
 - **The owner** scores by helping Ada up (more if she was panicking), mopping, shooing the cat and cleaning up.

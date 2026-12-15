@@ -91,8 +91,8 @@ main{max-width:1100px;margin:0 auto;padding:36px 16px 48px;display:grid;grid-tem
       <li>Hitting a wall, furniture or her brother too fast makes her fall. Water puddles (and accidents) spin her over.</li>
       <li><b>The owner</b> stands next to a fallen Ada to help her up, walks over puddles to mop them, and can <b>catch</b> her when she slides into him fast.</li>
       <li><b>Ada scores</b> for sitting on silly spots (with a combo), <b>+2 a second</b> while she stays comfy (up to 8 seconds per spot), and <b>+4</b> for every bonk. Steer her off a spot to stand up again.</li>
-      <li>After a slip she's <b>stuck on the floor</b>. Holding a direction makes her strain to get up by herself (about 4 seconds), but straining makes her panic faster. Stuck for 7 seconds without help and she has an <b>accident</b>, which costs her 15.</li>
-      <li><b>The owner scores</b> +5 for helping a fallen Ada up, or +10 if she was already panicking, +8 for a catch, +3 per mopped puddle, +5 for shooing the cat and +2 for cleaning up an accident. The cat finishing her mischief costs him 8.</li>
+      <li>After a slip she's <b>stuck on the floor</b>. Holding a direction makes her strain to get up by herself (about 4 seconds), but straining makes her panic faster. Stuck for 7 seconds without help and she has an <b>accident</b>, which costs the owner 15 and stresses him out.</li>
+      <li><b>The owner scores</b> +5 for helping a fallen Ada up, or +10 if she was already panicking, +8 for a catch, +3 per mopped puddle, +5 for shooing the cat and +2 for cleaning up an accident. An accident costs him 15, and the cat finishing her mischief costs him 8.</li>
       <li><b>Owner stress</b> goes up with every accident (a lot), cat win and fall, and slows him down. At full stress he storms off for a <b>fika</b>. Gaming, napping and fika calm him down.</li>
       <li>Now and then the owner gets distracted: he sneaks off for <b>one more match</b> at the computer or a <b>nap</b> on the big bed, and can't help anyone until he's done.</li>
       <li>Her rottweiler brother drinks a lot and drips water everywhere. The cat sneaks off to chew cords and steal food, and the owner has to shoo her before she finishes.</li>
@@ -307,8 +307,8 @@ function downed(dt){const a=G.ada;a.vx*=Math.pow(.05,dt);a.vy*=Math.pow(.05,dt);
  const i=axis('ada'),strain=Math.hypot(i.x,i.y)>.4;a.strain=strain;a.down+=dt*(strain?1.5:1);a.anim+=dt*(strain?26:14);
  if(strain)a.stand+=dt*.25;else a.stand=Math.max(0,a.stand-dt*.1);
  if(a.stand>=1){a.state='ok';a.stand=0;a.inv=.8;pop(a.x,a.y-34,'Got up all by herself!','#ffd23f');SFX.help();return}
- if(a.down>=POOP_T){a.state='ok';a.stand=0;a.inv=1.2;G.poops.push({x:a.x,y:a.y,r:14,clean:0,safe:1.5});G.poopN++;G.combo=0;adaPts(-15);stress(30);
-  pop(a.x,a.y-40,'Oops... Ada -15','#c98a4b',true);pop(G.owner.x,G.owner.y-34,'NOOO!','#ff8a7a',true);SFX.fall();a.vx=a.vy=0}}
+ if(a.down>=POOP_T){a.state='ok';a.stand=0;a.inv=1.2;G.poops.push({x:a.x,y:a.y,r:14,clean:0,safe:1.5});G.poopN++;ownPts(-15);stress(30);
+  pop(a.x,a.y-40,'Oops... Owner -15','#c98a4b',true);pop(G.owner.x,G.owner.y-34,'NOOO!','#ff8a7a',true);SFX.fall();a.vx=a.vy=0}}
 function aiOwner(){const a=G.ada,o=G.owner;let tx,ty;
  const near=(arr)=>arr.reduce((m,p)=>!m||Math.hypot(p.x-o.x,p.y-o.y)<Math.hypot(m.x-o.x,m.y-o.y)?p:m,null);
  if(a.state==='down'){tx=a.x;ty=a.y}
