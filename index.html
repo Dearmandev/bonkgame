@@ -48,9 +48,9 @@ canvas{display:block;width:100%;aspect-ratio:16/10;touch-action:none;user-select
       <canvas id="cv" width="960" height="600" aria-label="Game screen"></canvas>
       <div class="ov" id="title">
         <h2>Ada Bonks Everything</h2>
-        <p>Slide Ada around the apartment and hold still on silly things to sit. Sillier spots score more. Sitting is comfy, but stay too long and she panics. If she bonks into something too fast she falls over and needs a hand up.</p>
+        <p>Ada vs the owner! Ada scores by sitting on silly things and causing chaos. The owner scores by helping her up after a slip, saving her before an accident and keeping the cat in line, but every mess raises his stress.</p>
         <div class="btns"><button class="b" id="go2">2 players</button><button class="b alt" id="go1">Solo</button></div>
-        <p style="font-size:14px;opacity:.85">Solo: you play Ada, the owner helps by himself.</p>
+        <p style="font-size:14px;opacity:.85">Solo: you play Ada against a computer owner.</p>
       </div>
       <div class="ov" id="end" hidden>
         <h2 id="endTitle">Time's up!</h2>
@@ -90,12 +90,15 @@ main{max-width:1100px;margin:0 auto;padding:36px 16px 48px;display:grid;grid-tem
       <li><b>Ada</b> speeds up slowly and slides a long way on the wood floor. The rugs are grippy.</li>
       <li>Hitting a wall, furniture or her brother too fast makes her fall. Water puddles (and accidents) spin her over.</li>
       <li><b>The owner</b> stands next to a fallen Ada to help her up, walks over puddles to mop them, and can <b>catch</b> her when she slides into him fast.</li>
-      <li>Once Ada sits she gets <b>+2 a second</b> for staying comfy, but she gets more and more panicky. Hold a direction to get her up, or let the owner give her a hand. Wait too long and she has an accident (−10), which the owner has to clean up.</li>
+      <li><b>Ada scores</b> for sitting on silly spots (with a combo), <b>+2 a second</b> while she stays comfy (up to 8 seconds per spot), and <b>+4</b> for every bonk. Steer her off a spot to stand up again.</li>
+      <li>After a slip she's <b>stuck on the floor</b>. Holding a direction makes her strain to get up by herself (about 4 seconds), but straining makes her panic faster. Stuck for 7 seconds without help and she has an <b>accident</b>, which costs her 15.</li>
+      <li><b>The owner scores</b> +5 for helping a fallen Ada up, or +10 if she was already panicking, +8 for a catch, +3 per mopped puddle, +5 for shooing the cat and +2 for cleaning up an accident. The cat finishing her mischief costs him 8.</li>
+      <li><b>Owner stress</b> goes up with every accident (a lot), cat win and fall, and slows him down. At full stress he storms off for a <b>fika</b>. Gaming, napping and fika calm him down.</li>
       <li>Now and then the owner gets distracted: he sneaks off for <b>one more match</b> at the computer or a <b>nap</b> on the big bed, and can't help anyone until he's done.</li>
-      <li>Her rottweiler brother drinks a lot and drips water everywhere. The cat sneaks off to chew cords and steal food: the owner has to <b>shoo</b> her (+5) before she finishes (−8).</li>
-      <li>The kitchen and entry tiles are extra slippery. The round lasts 2 minutes. Team score counts.</li>
+      <li>Her rottweiler brother drinks a lot and drips water everywhere. The cat sneaks off to chew cords and steal food, and the owner has to shoo her before she finishes.</li>
+      <li>The kitchen and entry tiles are extra slippery. The round lasts 2 minutes, and whoever has more points wins.</li>
     </ul>
-    <p class="small">Prototype v0.3 — built from the game brief and photos of Ada.</p>
+    <p class="small">Prototype v0.4 — built from the game brief and photos of Ada.</p>
   </section>
 </main>
 
@@ -142,7 +145,7 @@ try{best=+localStorage.getItem('adaBest')||0}catch(e){}
 
 function mk(x,y,r){return{x,y,vx:0,vy:0,r,a:0,anim:0}}
 function newGame(){
- G={t:120,score:0,combo:0,falls:0,sits:0,rescues:0,catches:0,
+ G={t:120,ada_pts:0,own_pts:0,stress:0,combo:0,falls:0,sits:0,rescues:0,catches:0,
   ada:Object.assign(mk(470,300,20),{state:'ok',down:0,sit:0,sitPose:0,wob:0.8,help:0,inv:0,seatT:0,stand:0,comfy:0}),
   owner:Object.assign(mk(520,420,18),{mop:0,busy:null,nb:12}),
   cat:Object.assign(mk(800,220,15),{state:'wander',tx:800,ty:220,st:3,z:0,plot:7,job:null,mt:0}),
@@ -197,7 +200,10 @@ function nav(from,to){const rf=roomOf(from),rt=roomOf(to);if(rf===rt)return to;
  const d=DOORS[rt];return Math.abs(from.y-d.y)>22?{x:d.xout,y:d.y}:{x:d.xin,y:d.y}}
 function pop(x,y,text,c='#ffd23f',big){G.pops.push({x,y,text,c,t:1.4,big})}
 function spotPos(s){if(s.id==='cat')return G.cat;if(s.id==='bro')return G.bro;if(s.id==='owner')return G.owner;return s}
-function fall(why){const a=G.ada;if(a.state==='down'||a.inv>0)return;a.state='down';a.down=0;a.help=0;a.sit=0;G.combo=0;G.falls++;SFX.fall();pop(a.x,a.y-30,why,'#ff8a7a',true)}
+function adaPts(n,x,y,txt,big){G.ada_pts=Math.max(0,G.ada_pts+n);if(txt)pop(x,y,txt,'#ffd23f',big)}
+function ownPts(n,x,y,txt,c){G.own_pts=Math.max(0,G.own_pts+n);if(txt)pop(x,y,txt,c||'#9be7ff')}
+function stress(n){G.stress=Math.max(0,Math.min(100,G.stress+n))}
+function fall(why){const a=G.ada;if(a.state==='down'||a.inv>0)return;a.state='down';a.down=0;a.help=0;a.sit=0;a.stand=0;G.combo=0;G.falls++;SFX.fall();pop(a.x,a.y-30,why,'#ff8a7a',true);adaPts(4,a.x,a.y-56,'Chaos +4');stress(5)}
 
 // ---------- update ----------
 function wander(e,sp,dt,minT,maxT){e.st-=dt;if(e.st<=0){const q=randPoint();e.tx=q.x;e.ty=q.y;e.st=minT+Math.random()*(maxT-minT)}
@@ -208,7 +214,7 @@ function update(dt){
  if(G.t<=0){G.t=0;return finish()}
  a.inv=Math.max(0,a.inv-dt);
  // Ada
- if(a.state==='down'){a.down+=dt;a.vx*=Math.pow(.05,dt);a.vy*=Math.pow(.05,dt);a.anim+=dt*14}
+ if(a.state==='down'){downed(dt)}
  else if(a.state==='seat'){seated(dt)}
  else if(a.sitPose>0){a.sitPose-=dt;a.vx*=.8;a.vy*=.8}
  else{const i=axis('ada'),rug=onRug(a),tile=!rug&&onTile(a),acc=rug?900:tile?520:620;a.vx+=i.x*acc*dt;a.vy+=i.y*acc*dt;
@@ -224,24 +230,26 @@ function update(dt){
  // owner
  // the owner gets distracted: a gaming session in the computer room or a nap on the big bed
  o.nb-=dt;if(!o.busy&&o.nb<=0&&a.state!=='down'){const k=Math.random()<.5?'game':'nap';o.busy={kind:k,phase:'go',t:k==='game'?10:9,goT:0};pop(o.x,o.y-34,k==='game'?'Just one more match!':'Quick nap...','#9be7ff',true)}
+ stress(-dt*(o.busy&&o.busy.phase==='do'?8:1.5));
+ if(G.stress>=100&&!(o.busy&&o.busy.kind==='fika')){o.busy={kind:'fika',phase:'go',t:6,goT:0};pop(o.x,o.y-34,'NEEDS A FIKA!','#ff8a7a',true)}
  let oi;
- if(o.busy){const B=o.busy,tg=B.kind==='game'?{x:805,y:124}:{x:140,y:96};
+ if(o.busy){const B=o.busy,tg=B.kind==='game'?{x:805,y:124}:B.kind==='nap'?{x:140,y:96}:{x:760,y:410};
   if(B.phase==='go'){B.goT+=dt;const w=nav(o,tg),dx=w.x-o.x,dy=w.y-o.y,d=Math.hypot(dx,dy);oi=d<6?{x:0,y:0}:{x:dx/d,y:dy/d};if(Math.hypot(o.x-tg.x,o.y-tg.y)<16||B.goT>12)B.phase='do'}
   else{oi={x:0,y:0};B.t-=dt;if(B.t<=0){o.busy=null;o.nb=14+Math.random()*10;pop(o.x,o.y-34,'Back on duty!','#9be7ff')}}}
  else if(mode===1){oi=aiOwner()}else oi=axis('owner');
- o.vx+=(oi.x*140-o.vx)*Math.min(1,dt*8);o.vy+=(oi.y*140-o.vy)*Math.min(1,dt*8);o.x+=o.vx*dt;o.y+=o.vy*dt;hitRects(o,0);
+ const osp=140*(1-G.stress/100*.35);o.vx+=(oi.x*osp-o.vx)*Math.min(1,dt*8);o.vy+=(oi.y*osp-o.vy)*Math.min(1,dt*8);o.x+=o.vx*dt;o.y+=o.vy*dt;hitRects(o,0);
  if(Math.hypot(o.vx,o.vy)>15)o.a=Math.atan2(o.vy,o.vx);o.anim+=dt*Math.hypot(o.vx,o.vy)/12;
  // mop
  let onP=null;for(const p of G.puddles)if(Math.hypot(o.x-p.x,o.y-p.y)<p.r+8)onP=p;
- if(onP){o.mop+=dt;onP.r-=dt*30;if(onP.r<8){G.puddles.splice(G.puddles.indexOf(onP),1);G.score+=3;pop(o.x,o.y-30,'Mopped +3','#9be7ff');SFX.mop();o.mop=0}}
+ if(onP){o.mop+=dt;onP.r-=dt*30;if(onP.r<8){G.puddles.splice(G.puddles.indexOf(onP),1);ownPts(3,o.x,o.y-30,'Mopped +3');SFX.mop();o.mop=0}}
  let onPo=null;for(const p of G.poops)if(Math.hypot(o.x-p.x,o.y-p.y)<p.r+12)onPo=p;
- if(onPo){onPo.clean+=dt;if(onPo.clean>1.2){G.poops.splice(G.poops.indexOf(onPo),1);G.score+=5;pop(o.x,o.y-30,'Cleaned up +5','#9be7ff');SFX.mop()}}
+ if(onPo){onPo.clean+=dt;if(onPo.clean>1.2){G.poops.splice(G.poops.indexOf(onPo),1);ownPts(2,o.x,o.y-30,'Ugh... cleaned +2');SFX.mop()}}
  // rescue
  const dao=Math.hypot(a.x-o.x,a.y-o.y);
- if(a.state==='down'&&!o.busy&&dao<a.r+o.r+14){a.help+=dt;if(a.help>.7){a.state='ok';a.inv=1.2;a.vx=a.vy=0;G.rescues++;G.score+=5;pop(a.x,a.y-34,'Up you get! +5','#b8f5a0');SFX.help()}}else if(a.state==='down')a.help=Math.max(0,a.help-dt);
+ if(a.state==='down'&&!o.busy&&dao<a.r+o.r+14){a.help+=dt;if(a.help>.7){a.state='ok';a.inv=1.2;a.vx=a.vy=0;G.rescues++;if(a.down>POOP_T*.5)ownPts(10,a.x,a.y-34,'Saved before the oops! +10','#b8f5a0');else ownPts(5,a.x,a.y-34,'Up you get! +5','#b8f5a0');SFX.help()}}else if(a.state==='down')a.help=Math.max(0,a.help-dt);
  // ada vs owner: catch / push
  if(dao<a.r+o.r){const nx=(a.x-o.x)/dao,ny=(a.y-o.y)/dao,rel=-(a.vx*nx+a.vy*ny);
-  if(rel>170&&a.state==='ok'){a.vx*=.1;a.vy*=.1;G.score+=8;G.catches++;pop(o.x,o.y-34,'Nice catch! +8','#9be7ff');SFX.catch()}
+  if(rel>170&&a.state==='ok'){a.vx*=.1;a.vy*=.1;ownPts(8,o.x,o.y-34,'Nice catch! +8');G.catches++;SFX.catch()}
   const push=(a.r+o.r-dao);
   // a fallen or sitting Ada stays put: the owner steps aside instead of shoving her into a wall
   if(a.state!=='ok')moveBy(o,-nx*push,-ny*push);else{moveBy(a,nx*push*.5,ny*push*.5);moveBy(o,-nx*push*.5,-ny*push*.5);if(rel>0){a.vx+=rel*nx*.6;a.vy+=rel*ny*.6}}}
@@ -267,7 +275,7 @@ function update(dt){
   else if(c.st<=0){c.state='wander';c.plot=6}}
  else if(c.state==='mischief'){c.vx=c.vy=0;c.mt+=dt;
   if(!o.busy&&Math.hypot(c.x-o.x,c.y-o.y)<o.r+c.r+22){shoo(true)}
-  else if(c.mt>=6){G.score=Math.max(0,G.score-8);G.chews++;pop(c.x,c.y-30,c.job.kind==='cord'?'Cord chewed! -8':'Food stolen! -8','#ff8a7a',true);SFX.hiss();shoo(false)}}
+  else if(c.mt>=6){ownPts(-8);stress(15);G.chews++;pop(c.x,c.y-30,c.job.kind==='cord'?'Cord chewed! Owner -8':'Food stolen! Owner -8','#ff8a7a',true);SFX.hiss();shoo(false)}}
  else if(c.state==='flee'){if(c.st<=0){c.state='wander';c.st=2}c.x+=c.vx*dt;c.y+=c.vy*dt}
  else if(c.state==='nap'){c.vx=c.vy=0;c.z+=dt;if(c.st<=0){c.state='wander';c.st=3}}
  else{wander(c,150,dt,4,7);c.x+=c.vx*dt;c.y+=c.vy*dt;if(Math.random()<dt*.12){c.state='nap';c.st=4+Math.random()*3}}
@@ -282,25 +290,28 @@ function update(dt){
 function addPuddle(x,y,r){if(G.puddles.length<10)G.puddles.push({x,y,r,life:35})}
 function shoo(byOwner){const c=G.cat,o=G.owner;c.state='flee';c.st=1.4;c.plot=8+Math.random()*5;const d=Math.hypot(c.x-o.x,c.y-o.y)||1;
  const tgt=nav(c,{x:480,y:300}),tx=tgt.x-c.x,ty=tgt.y-c.y,td=Math.hypot(tx,ty)||1;c.vx=tx/td*300;c.vy=ty/td*300;
- if(byOwner){G.score+=5;G.shoos++;pop(c.x,c.y-30,'Shoo! +5','#9be7ff');SFX.hiss()}}
-function scoreSit(s){const a=G.ada,m=Math.min(3,1+G.combo*.5),pts=Math.round(s.pts*m);G.score+=pts;G.combo++;G.sits++;a.sit=0;s.cd=s.id==='cat'?14:10;
+ if(byOwner){ownPts(5,c.x,c.y-30,'Shoo! +5');G.shoos++;SFX.hiss()}}
+function scoreSit(s){const a=G.ada,m=Math.min(3,1+G.combo*.5),pts=Math.round(s.pts*m);G.ada_pts+=pts;G.combo++;G.sits++;a.sit=0;s.cd=s.id==='cat'?14:10;
  if(s.x!==undefined){a.state='seat';a.seatT=0;a.stand=0;a.comfy=0;a.vx=a.vy=0;a.seatOn=s}else a.sitPose=.9;
  pop(a.x,a.y-40,`${s.quip} +${pts}`,'#ffd23f',true);SFX.sit();
  if(s.id==='cat'){const c=G.cat,d=Math.hypot(c.x-a.x,c.y-a.y)||1;c.state='flee';c.st=1.6;c.plot=6+Math.random()*4;c.vx=(c.x-a.x)/d*260;c.vy=(c.y-a.y)/d*260;c.z=0;setTimeout(SFX.hiss,150)}
  if(s.id==='bro'){G.bro.st=0}}
 const POOP_T=7;
-function seated(dt){const a=G.ada,o=G.owner;a.vx=a.vy=0;a.seatT+=dt;a.anim+=dt*(2+a.seatT*3);
- // comfy bonus: 2 points per second while she stays put
- a.comfy+=dt;if(a.comfy>=1){a.comfy-=1;G.score+=2;pop(a.x+(Math.random()*30-15),a.y-26,'+2','#fff')}
- const panic=Math.min(1,a.seatT/POOP_T),i=axis('ada'),push=Math.hypot(i.x,i.y)>.4,helped=!o.busy&&Math.hypot(a.x-o.x,a.y-o.y)<a.r+o.r+16;
- if(helped)a.stand+=dt*2.2;else if(push)a.stand+=dt*Math.max(.35,1.5-panic*1.2);else a.stand=Math.max(0,a.stand-dt*.6);
- if(a.stand>=1){a.state='ok';a.stand=0;a.inv=.6;if(helped){G.score+=3;G.rescues++;pop(a.x,a.y-34,'Hand up! +3','#b8f5a0');SFX.help()}else SFX.catch();
-  if(push){a.vx=i.x*140;a.vy=i.y*140}return}
- if(a.seatT>=POOP_T){a.state='ok';a.stand=0;a.inv=1.2;G.poops.push({x:a.x,y:a.y,r:14,clean:0,safe:1.5});G.poopN++;G.combo=0;G.score=Math.max(0,G.score-10);
-  pop(a.x,a.y-40,'Oops... -10','#c98a4b',true);SFX.fall();const t=a.a;a.vx=Math.cos(t)*90;a.vy=Math.sin(t)*90}}
+// sitting on a spot is comfy: points tick up, and she gets up as soon as you steer her off
+function seated(dt){const a=G.ada;a.vx=a.vy=0;a.seatT+=dt;a.anim+=dt*2;
+ if(a.seatT<=8)a.comfy+=dt;if(a.comfy>=1){a.comfy-=1;G.ada_pts+=2;pop(a.x+(Math.random()*30-15),a.y-26,'+2','#fff')}
+ const i=axis('ada'),push=Math.hypot(i.x,i.y)>.4;if(push)a.stand+=dt*2;else a.stand=Math.max(0,a.stand-dt);
+ if(a.stand>=1){a.state='ok';a.stand=0;a.inv=.4;a.vx=i.x*120;a.vy=i.y*120}}
+// after a slip she's stuck on the floor: straining gets her up slowly but makes an accident come sooner
+function downed(dt){const a=G.ada;a.vx*=Math.pow(.05,dt);a.vy*=Math.pow(.05,dt);
+ const i=axis('ada'),strain=Math.hypot(i.x,i.y)>.4;a.strain=strain;a.down+=dt*(strain?1.5:1);a.anim+=dt*(strain?26:14);
+ if(strain)a.stand+=dt*.25;else a.stand=Math.max(0,a.stand-dt*.1);
+ if(a.stand>=1){a.state='ok';a.stand=0;a.inv=.8;pop(a.x,a.y-34,'Got up all by herself!','#ffd23f');SFX.help();return}
+ if(a.down>=POOP_T){a.state='ok';a.stand=0;a.inv=1.2;G.poops.push({x:a.x,y:a.y,r:14,clean:0,safe:1.5});G.poopN++;G.combo=0;adaPts(-15);stress(30);
+  pop(a.x,a.y-40,'Oops... Ada -15','#c98a4b',true);pop(G.owner.x,G.owner.y-34,'NOOO!','#ff8a7a',true);SFX.fall();a.vx=a.vy=0}}
 function aiOwner(){const a=G.ada,o=G.owner;let tx,ty;
  const near=(arr)=>arr.reduce((m,p)=>!m||Math.hypot(p.x-o.x,p.y-o.y)<Math.hypot(m.x-o.x,m.y-o.y)?p:m,null);
- if(a.state==='down'||(a.state==='seat'&&a.seatT>POOP_T*.72)){tx=a.x;ty=a.y}
+ if(a.state==='down'){tx=a.x;ty=a.y}
  else if(G.cat.state==='mischief'){tx=G.cat.x;ty=G.cat.y}
  else if(G.poops.length){const p=near(G.poops);tx=p.x;ty=p.y}
  else if(G.puddles.length){const p=near(G.puddles);tx=p.x;ty=p.y}
@@ -379,7 +390,7 @@ function drawPuddles(){for(const p of G.puddles){ctx.globalAlpha=Math.min(1,p.li
 
 function drawDog(e,pal,opt){
  const st=opt.state,leg=Math.sin(e.anim)*6;ctx.save();ctx.translate(e.x,e.y);
- if(st==='seat'){const pn=Math.min(1,e.seatT/POOP_T);if(pn>.4)ctx.translate(Math.sin(performance.now()/25)*pn*3,0)}
+ if(st==='down'){const pn=Math.min(1,e.down/POOP_T);if(pn>.4)ctx.translate(Math.sin(performance.now()/25)*pn*3,0)}
  ell(0,10,26,12,'rgba(0,0,0,.18)',0,false);
  if(st==='down'){ // on her back, legs waving
   ctx.rotate(e.a);ol();
@@ -444,21 +455,25 @@ function draw(){
  ents.sort((p,q)=>p.y-q.y).forEach(e=>e.f());
  for(const id of ['cat','bro','owner']){const s=G.spots.find(s=>s.id===id),p=spotPos(s);if(!s.cd)badge(p.x,p.y-s.r-10,s.pts)}
  label(a.x,a.y+38,'ADA','#ffd23f');label(G.owner.x,G.owner.y+36,mode===1?'OWNER (auto)':'OWNER','#9be7ff');
- {const o=G.owner,B=o.busy;if(B&&B.phase==='do'){const t=Math.ceil(B.t);if(B.kind==='game')label(o.x,o.y-34,'GAMING 0:'+String(t).padStart(2,'0'),'#c9a8ff');
+ {const o=G.owner,B=o.busy;if(G.stress>65&&!(B&&B.phase==='do'))label(o.x+(Math.random()*2-1),o.y-34,'#@%!','#ff8a7a');if(B&&B.phase==='do'){const t=Math.ceil(B.t);if(B.kind==='game')label(o.x,o.y-34,'GAMING 0:'+String(t).padStart(2,'0'),'#c9a8ff');
+  else if(B.kind==='fika')label(o.x,o.y-34,'FIKA 0:'+String(t).padStart(2,'0'),'#ffd9a0');
   else{const z=(performance.now()/40)%30;label(o.x+16,o.y-26-z,'z','#fff');label(o.x,o.y-34,'NAPPING 0:'+String(t).padStart(2,'0'),'#fff')}}}
  // sit meter / help meter
  if(a.sit>0){ctx.beginPath();ctx.arc(a.x,a.y,32,-1.571,-1.571+a.sit*6.283);ctx.lineWidth=7;ctx.strokeStyle=L;ctx.stroke();ctx.lineWidth=4;ctx.strokeStyle='#ffd23f';ctx.stroke()}
- if(a.state==='seat'){const pn=Math.min(1,a.seatT/POOP_T),col=pn<.45?'#9be37a':pn<.75?'#ffd23f':'#e63b2e';
-  ol(3);rr(a.x-32,a.y-56,64,12,6,'#fff');ctx.fillStyle=col;ctx.fillRect(a.x-29,a.y-53,58*pn,6);
-  if(a.stand>0){rr(a.x-32,a.y+44,64,10,5,'#fff');ctx.fillStyle='#7be08a';ctx.fillRect(a.x-29,a.y+47,58*Math.min(1,a.stand),4)}
-  if(pn>.45){const t=performance.now()/160;ctx.fillStyle='#9be7ff';ol(2);for(let i=0;i<2;i++){const sx=a.x+(i?22:-22),sy=a.y-30+((t+i)%2)*10;ctx.beginPath();ctx.moveTo(sx,sy-7);ctx.quadraticCurveTo(sx+5,sy+2,sx,sy+4);ctx.quadraticCurveTo(sx-5,sy+2,sx,sy-7);ctx.fill();ctx.stroke()}}
-  if(pn>.75)label(a.x,a.y-64,'GET UP!','#ff8a7a');else label(a.x,a.y-64,'comfy...','#fff')}
+ if(a.state==='seat'){label(a.x,a.y-48,a.seatT<=8?'comfy... +2/s':'bored. next spot!','#fff');if(a.stand>0){ol(3);rr(a.x-32,a.y+44,64,10,5,'#fff');ctx.fillStyle='#7be08a';ctx.fillRect(a.x-29,a.y+47,58*Math.min(1,a.stand),4)}}
+ if(a.state==='down'){const pn=Math.min(1,a.down/POOP_T),col=pn<.45?'#9be37a':pn<.75?'#ffd23f':'#e63b2e';
+  ol(3);rr(a.x-32,a.y-86,64,12,6,'#fff');ctx.fillStyle=col;ctx.fillRect(a.x-29,a.y-83,58*pn,6);
+  if(a.stand>0){rr(a.x-32,a.y+44,64,10,5,'#fff');ctx.fillStyle='#ffd23f';ctx.fillRect(a.x-29,a.y+47,58*Math.min(1,a.stand),4)}
+  if(pn>.45){const t=performance.now()/160;ctx.fillStyle='#9be7ff';ol(2);for(let i=0;i<2;i++){const sx=a.x+(i?26:-26),sy=a.y-24+((t+i)%2)*10;ctx.beginPath();ctx.moveTo(sx,sy-7);ctx.quadraticCurveTo(sx+5,sy+2,sx,sy+4);ctx.quadraticCurveTo(sx-5,sy+2,sx,sy-7);ctx.fill();ctx.stroke()}}
+  if(a.strain)label(a.x,a.y+66,'STRAINING...','#ffd23f')}
  if(a.state==='down'){const bx=a.x,by=a.y-58;ol(3);rr(bx-30,by-14,60,26,10,'#fff');ctx.fillStyle=L;ctx.font='16px "Lilita One"';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('HELP!',bx,by);ctx.textBaseline='alphabetic';
   if(a.help>0){ctx.beginPath();ctx.arc(a.x,a.y,34,-1.571,-1.571+a.help/.7*6.283);ctx.lineWidth=6;ctx.strokeStyle='#7be08a';ctx.stroke()}}
  for(const p of G.pops){ctx.globalAlpha=Math.min(1,p.t*2);ctx.font=(p.big?24:18)+'px "Lilita One"';ctx.textAlign='center';ctx.lineWidth=6;ctx.strokeStyle=L;ctx.strokeText(p.text,p.x,p.y);ctx.fillStyle=p.c;ctx.fillText(p.text,p.x,p.y);ctx.globalAlpha=1}
  // HUD
- ctx.globalAlpha=.85;ol(4);rr(30,30,190,64,14,'#fff');ctx.fillStyle=L;ctx.textAlign='left';ctx.font='15px "Lilita One"';ctx.fillText('TEAM SCORE',46,54);ctx.font='30px "Lilita One"';ctx.fillText(G.score,46,84);
- const m=Math.min(3,1+G.combo*.5);if(G.combo){ctx.font='20px "Lilita One"';ctx.fillStyle='#e63b2e';ctx.fillText('×'+m,150,84)}
+ ctx.globalAlpha=.88;ol(4);rr(30,30,170,64,14,'#ffd23f');ctx.fillStyle=L;ctx.textAlign='left';ctx.font='15px "Lilita One"';ctx.fillText('ADA',46,54);ctx.font='30px "Lilita One"';ctx.fillText(G.ada_pts,46,84);
+ ol(4);rr(W-200,30,170,64,14,'#9be7ff');ctx.fillStyle=L;ctx.font='15px "Lilita One"';ctx.fillText('OWNER',W-184,54);ctx.font='30px "Lilita One"';ctx.fillText(G.own_pts,W-184,84);
+ ctx.font='12px "Lilita One"';ctx.fillText('STRESS',W-108,52);ol(2);rr(W-108,58,64,12,6,'#fff');ctx.fillStyle=G.stress<50?'#9be37a':G.stress<80?'#ffd23f':'#e63b2e';ctx.fillRect(W-106,60,60*G.stress/100,8);
+ const m=Math.min(3,1+G.combo*.5);if(G.combo){ctx.font='20px "Lilita One"';ctx.fillStyle='#e63b2e';ctx.fillText('×'+m,140,84)}
  const tt=Math.ceil(G.t),low=G.t<=10;ol(4);rr(W/2-60,26,120,48,14,low?'#e63b2e':'#ffd23f');ctx.fillStyle=low?'#fff':L;ctx.textAlign='center';ctx.font='30px "Lilita One"';ctx.fillText(Math.floor(tt/60)+':'+String(tt%60).padStart(2,'0'),W/2,61);ctx.globalAlpha=1;
  // sticks
  const r=cv.getBoundingClientRect();for(const k in sticks){const s=sticks[k],ox=(s.ox-r.left)/r.width*W,oy=(s.oy-r.top)/r.height*H,x=(s.x-r.left)/r.width*W,y=(s.y-r.top)/r.height*H;
@@ -473,11 +488,11 @@ requestAnimationFrame(loop);
 function start(m){mode=m;newGame();running=true;paused=false;$('title').hidden=true;$('end').hidden=true;
  $('hint').textContent=m===1?'Ada: WASD, arrow keys or drag anywhere':'Ada: WASD or left thumb · Owner: arrow keys or right thumb';
  try{AC=AC||new AudioContext();AC.resume()}catch(e){}cv.focus&&cv.focus()}
-function finish(){running=false;for(const k in sticks)delete sticks[k];const s=G.score;
+function finish(){running=false;for(const k in sticks)delete sticks[k];const s=G.ada_pts,os=G.own_pts;
  const ranks=[[100,'Polite floor sniffer'],[250,'Couch apprentice'],[450,'Certified chaos senior'],[700,'Professional couch goblin'],[1e9,'Legendary Floor Queen Ada']];
- $('endScore').textContent=s+' points';$('endRank').textContent=ranks.find(r=>s<r[0])[1];
- if(s>best){best=s;try{localStorage.setItem('adaBest',s)}catch(e){}$('endTitle').textContent='New best!'}else $('endTitle').textContent="Time's up!";
- $('endStats').textContent=`${G.sits} sits · ${G.falls} falls · ${G.poopN} oopsies · ${G.shoos} shoos · ${G.rescues} rescues · ${G.catches} catches · best ${best}`;$('end').hidden=false;snd(523,.15);setTimeout(()=>snd(659,.15),150);setTimeout(()=>snd(784,.3),300)}
+ $('endScore').textContent='Ada '+s+' – '+os+' Owner';$('endRank').textContent=(s>os?'Ada wins! ':s<os?'The owner wins! ':"It's a tie! ")+'Ada is a '+ranks.find(r=>s<r[0])[1]+'.';
+ if(s>best){best=s;try{localStorage.setItem('adaBest',s)}catch(e){}$('endTitle').textContent='New Ada record!'}else $('endTitle').textContent="Time's up!";
+ $('endStats').textContent=`${G.sits} sits · ${G.falls} falls · ${G.poopN} oopsies · ${G.shoos} shoos · ${G.rescues} rescues · ${G.catches} catches · Ada's best ${best}`;$('end').hidden=false;snd(523,.15);setTimeout(()=>snd(659,.15),150);setTimeout(()=>snd(784,.3),300)}
 function togglePause(){if(!running)return;paused=!paused;$('pause').textContent=paused?'Resume':'Pause'}
 $('go2').onclick=()=>start(2);$('go1').onclick=()=>start(1);$('again').onclick=()=>start(mode);
 $('menu').onclick=()=>{$('end').hidden=true;$('title').hidden=false;G=null};
