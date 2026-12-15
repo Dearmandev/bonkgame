@@ -183,6 +183,8 @@ function hitRects(e,bounce){let imp=0;
    else{nx=dx/d;ny=dy/d;e.x=cx+nx*e.r;e.y=cy+ny*e.r}const vn=e.vx*nx+e.vy*ny;if(vn<0){imp=Math.max(imp,-vn);e.vx-=(1+bounce)*vn*nx;e.vy-=(1+bounce)*vn*ny}}}
  return imp}
 function inR(e,r){return e.x>r[0]&&e.x<r[0]+r[2]&&e.y>r[1]&&e.y<r[1]+r[3]}
+// move in small steps, checking walls each step, so nothing can be pushed through a wall
+function moveBy(e,dx,dy){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/3));for(let i=0;i<n;i++){e.x+=dx/n;e.y+=dy/n;hitRects(e,0)}keepIn(e)}
 function keepIn(e){e.x=Math.max(20+e.r,Math.min(940-e.r,e.x));e.y=Math.max(20+e.r,Math.min(580-e.r,e.y))}
 function onRug(e){return RUGS.some(r=>inR(e,r))}
 function onTile(e){return TILES.some(r=>inR(e,r))}
@@ -240,7 +242,9 @@ function update(dt){
  // ada vs owner: catch / push
  if(dao<a.r+o.r){const nx=(a.x-o.x)/dao,ny=(a.y-o.y)/dao,rel=-(a.vx*nx+a.vy*ny);
   if(rel>170&&a.state==='ok'){a.vx*=.1;a.vy*=.1;G.score+=8;G.catches++;pop(o.x,o.y-34,'Nice catch! +8','#9be7ff');SFX.catch()}
-  const push=(a.r+o.r-dao);a.x+=nx*push;a.y+=ny*push;if(rel>0){a.vx+=rel*nx*.6;a.vy+=rel*ny*.6}}
+  const push=(a.r+o.r-dao);
+  // a fallen or sitting Ada stays put: the owner steps aside instead of shoving her into a wall
+  if(a.state!=='ok')moveBy(o,-nx*push,-ny*push);else{moveBy(a,nx*push*.5,ny*push*.5);moveBy(o,-nx*push*.5,-ny*push*.5);if(rel>0){a.vx+=rel*nx*.6;a.vy+=rel*ny*.6}}}
  // brother
  // the rottweiler: drinks a lot, then drips water all over the floor
  b.thirst-=dt;if(b.mode==='wander'&&b.thirst<=0){b.mode='thirsty'}
@@ -252,7 +256,7 @@ function update(dt){
  b.x+=b.vx*dt;b.y+=b.vy*dt;hitRects(b,0);if(Math.hypot(b.vx,b.vy)>10)b.a=Math.atan2(b.vy,b.vx);b.anim+=dt*6;
  const dab=Math.hypot(a.x-b.x,a.y-b.y);
  if(dab<a.r+b.r&&dab>0){const nx=(a.x-b.x)/dab,ny=(a.y-b.y)/dab,rel=-((a.vx-b.vx)*nx+(a.vy-b.vy)*ny);
-  if(rel>160)fall('Sibling bonk!');const push=a.r+b.r-dab;a.x+=nx*push/2;a.y+=ny*push/2;b.x-=nx*push/2;b.y-=ny*push/2;if(rel>0){a.vx+=rel*nx*.7;a.vy+=rel*ny*.7}}
+  if(rel>160)fall('Sibling bonk!');const push=a.r+b.r-dab;moveBy(a,nx*push/2,ny*push/2);moveBy(b,-nx*push/2,-ny*push/2);if(rel>0){a.vx+=rel*nx*.7;a.vy+=rel*ny*.7}}
  for(const e of [a,o,b]){hitRects(e,0);keepIn(e)}
  // cat
  c.st-=dt;
