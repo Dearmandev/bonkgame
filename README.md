@@ -1,12 +1,17 @@
 # Ada Bonks Everything
 
-A chaotic co-op browser game about Ada, a wobbly senior dog on slippery apartment floors.
-She slides around, sits on silly things for points, panics when she's been sitting too long,
+> A chaotic co-op browser game about Ada, a wobbly senior dog on slippery apartment floors. Built for fun in less than a day.
+
+**Status:** Just for fun · v0.4
+
+**▶ [Play it in your browser](https://dearmandev.github.io/bonkgame/)**
+
+Ada slides around, sits on silly things for points, panics when she's been sitting too long,
 and needs a hand up when she bonks into something.
 
 ## Play
 
-Open `index.html` in a browser. No build step, no libraries.
+[Play online](https://dearmandev.github.io/bonkgame/), or open `index.html` in a browser. No build step, no libraries.
 
 It's **Ada vs the owner**, and whoever has more points after 2 minutes wins.
 
@@ -22,8 +27,16 @@ It's **Ada vs the owner**, and whoever has more points after 2 minutes wins.
 - **The owner** scores by helping Ada up (more if she was panicking), mopping, shooing the cat and cleaning up.
   Accidents and messes raise his stress, which slows him down until he storms off for a fika.
 
+## How it's made
+
+One HTML file: a canvas, plain JavaScript and Web Audio beeps. No frameworks, no images, everything drawn in code. Built in one evening, from v0.2 to v0.4.
+
 ## Ideas for later
 
 - More rooms and furniture
 - Pet-the-dogs bonus
 - More of the rottweiler's personality
+
+---
+
+Part of [Long Arm Creative](https://longarmcreative.com) · © 2026 Christina Dearman
